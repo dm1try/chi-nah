@@ -70,19 +70,23 @@ A block by nah's self-protection names no guard and gets no such clause (its rea
 The bundle also installs a short memory, `chi_nah`, that tells the model a block is final and to name the
 guard to you.
 
-### Blocked and delegated (nah 1.7.0, default guards)
+### Blocked and delegated (nah 2.0.0, default guards)
 
 Blocked:
 
-- secrets: reading `.env` or `~/.ssh/id_*`, `cat .env | curl …` (exfiltration)
+- secrets: reading an existing `.env` or `~/.ssh/id_*`; a file nah observes does not exist passes, so a
+  clean repo delegates. `cat .env | curl …` blocks when the project holds a `.env` (exfiltration blocks a
+  POST of its contents too: `cat .env | curl -X POST --data-binary @- …`)
 - `rm -rf ~`, `rm -rf <the project root>`
-- git discards that would lose work (`git reset --hard`, `git restore .`, `git clean -fd` when untracked
-  work would be dropped, or `git checkout .`): nah reads the repository first and blocks only when the call
-  discards uncommitted or untracked changes; a clean repo delegates
-- `git push --force` without a lease (a force push with `--lease` delegates)
+- git discards that would lose work: `git reset --hard`, `git switch --discard-changes main` or
+  `git clean -fd` with untracked work dropped block; a clean repo delegates (nah reads the repository
+  first)
+- `git push --force` without a lease (`remote-code/force-push`), and leased pushes to `main`/`master`
 - remote code: `curl … | sh`, base64-decoded text piped to a shell
 - Python's `shutil.rmtree` on the home folder
-- the agent changing nah itself (`nah guard disable …`, `nah nap`, writes under `~/.nah`)
+- the agent changing nah itself: `nah rule on|off …`, `nah guard on|off …`, `nah guards strict`,
+  `nah guards reset`, `nah tui`, `nah nap …`, writes under `~/.nah`. Deprecated 1.x spellings
+  (`nah guard disable …`) no longer block in 2.0.0
 
 Delegated (left to chi's rules):
 
@@ -90,16 +94,20 @@ Delegated (left to chi's rules):
   ordinary reads, writes and edits, `.env.example`
 - chi's own files: writes to `~/.config/samagotchi/…` (memories, config.yml, hooks) and to session files.
   chi asks about its own config and hooks itself.
-- guards that are off by default: `rm -rf ../sibling` (`fs-outside-workspace-delete`), `gem push`
-  (`registry-publish`), `kubectl delete ns` (`infra-k8s-delete`), a write to `~/.zshrc` (`fs-shell-profile`)
+- guards that are off by default: `rm -rf ../sibling`, `gem push` (`remote-code/package-publish`),
+  `kubectl delete ns` (`infrastructure/cluster-delete`), a write to `~/.zshrc`
+  (`persistence/shell-profile-write`), `git push --force-with-lease <feature>`
+  (`remote-code/force-push-leased`)
 
-`nah guards` lists every guard and whether it is on (30 of 48 in 1.7.0).
+`nah guards` lists every guard and whether it is on (31 of 60 rules in 2.0.0).
 
-Nah 2.0.0 (Dec 5, 2026) reorganized the 1.x guards into 60 rules in 8 guards, removed custom guards and
-`.nah/project.toml`, and added session memory and `nah rule on|off`; the `decide` contract is unchanged
-(`nah/decide/v1`, exit 1 block / 2 delegate / 3 no decision), so this bundle is expected to work with it,
-but the example lists above were checked against 1.7.0, not 2.0.0. Users may upgrade, but should re-check
-the blocked/delegated lists against their own default guards after upgrading.
+The 1.x guard names in this README are replaced by `guard/rule` names: `git-hard-reset` →
+`work/changes-discard`, `git-clean-force` → `work/untracked-clean`, `secrets-env` →
+`secrets/env-files-read`, `registry-publish` → `remote-code/package-publish`, `infra-k8s-delete` →
+`infrastructure/cluster-delete`, `fs-shell-profile` → `persistence/shell-profile-write`,
+`git-force-push` → `remote-code/force-push`. Custom guards and `.nah/project.toml` no longer exist.
+The decide contract is unchanged (`nah/decide/v1`, exit 1 block / 2 delegate / 3 no decision), and the
+examples above were verified by running `nah decide` against nah 2.0.0.
 
 ## Settings
 
