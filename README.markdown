@@ -70,13 +70,16 @@ A block by nah's self-protection names no guard and gets no such clause (its rea
 The bundle also installs a short memory, `chi_nah`, that tells the model a block is final and to name the
 guard to you.
 
-### Blocked and delegated (nah 1.6.1, default guards)
+### Blocked and delegated (nah 1.7.0, default guards)
 
 Blocked:
 
 - secrets: reading `.env` or `~/.ssh/id_*`, `cat .env | curl …` (exfiltration)
 - `rm -rf ~`, `rm -rf <the project root>`
-- `git reset --hard`, `git clean -fd`, `git restore .`, `git push --force` without a lease
+- git discards that would lose work (`git reset --hard`, `git restore .`, `git clean -fd` when untracked
+  work would be dropped, or `git checkout .`): nah reads the repository first and blocks only when the call
+  discards uncommitted or untracked changes; a clean repo delegates
+- `git push --force` without a lease (a force push with `--lease` delegates)
 - remote code: `curl … | sh`, base64-decoded text piped to a shell
 - Python's `shutil.rmtree` on the home folder
 - the agent changing nah itself (`nah guard disable …`, `nah nap`, writes under `~/.nah`)
@@ -90,7 +93,13 @@ Delegated (left to chi's rules):
 - guards that are off by default: `rm -rf ../sibling` (`fs-outside-workspace-delete`), `gem push`
   (`registry-publish`), `kubectl delete ns` (`infra-k8s-delete`), a write to `~/.zshrc` (`fs-shell-profile`)
 
-`nah guards` lists every guard and whether it is on (29 of 47 in 1.6.1).
+`nah guards` lists every guard and whether it is on (30 of 48 in 1.7.0).
+
+Nah 2.0.0 (Dec 5, 2026) reorganized the 1.x guards into 60 rules in 8 guards, removed custom guards and
+`.nah/project.toml`, and added session memory and `nah rule on|off`; the `decide` contract is unchanged
+(`nah/decide/v1`, exit 1 block / 2 delegate / 3 no decision), so this bundle is expected to work with it,
+but the example lists above were checked against 1.7.0, not 2.0.0. Users may upgrade, but should re-check
+the blocked/delegated lists against their own default guards after upgrading.
 
 ## Settings
 
