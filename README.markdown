@@ -23,7 +23,7 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 
    ```sh
    chi bundle install https://github.com/dm1try/chi-nah            # the main branch
-   chi bundle install https://github.com/dm1try/chi-nah#v0.2.0     # a tag
+   chi bundle install https://github.com/dm1try/chi-nah#v0.2.1     # a tag
    ```
 
 3. Point chi at nah by its absolute path (recommended, see [PATH](#path)), in `~/.config/samagotchi/config.yml`:
@@ -36,8 +36,10 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 
 4. Restart running sessions' workers: a worker loads bundle plugins when it starts.
 
-`chi bundle status chi-nah` shows the bundle; `chi bundle upgrade chi-nah` pulls a newer version;
-`chi bundle uninstall chi-nah` removes it.
+`chi bundle status chi-nah` shows the bundle; `chi bundle upgrade chi-nah` re-installs from the
+recorded source **with its `#ref`**: an install of `https://github.com/dm1try/chi-nah` (main) upgrades to
+main's HEAD on every upgrade; an install of `...#v0.2.0` stays on v0.2.0 forever, and you move it explicitly with
+`chi bundle upgrade https://github.com/dm1try/chi-nah#v0.2.1`. `chi bundle uninstall chi-nah` removes it.
 
 The bundle has no `trust_level`, so chi lists it as *experimental*. That is deliberate: a bundle that isn't
 shipped with chi can't vouch for itself. Read [`plugin.rb`](plugin.rb) before installing; it
@@ -59,10 +61,10 @@ A block comes back to the model as chi's usual guardrail denial, with nah's guar
 last clause on how you pause them:
 
 ```
-[execute] Error: denied by guardrail (rule git-clean-force, git-hard-reset, nah): git-clean-force blocked a forced
-clean selecting the project root; …; git-hard-reset blocked git reset --hard; …; the user can pause them with
-`nah nap git-clean-force git-hard-reset` in their own terminal. The user was not asked. Do not retry it or reach
-the same result another way; ask the user how to proceed.
+[execute] Error: denied by guardrail (rule work/project-delete, work/changes-discard, nah): work/project-delete
+blocked a forced clean selecting the project root; …; work/changes-discard blocked git reset --hard; …; the user
+can pause them with `nah nap work/project-delete work/changes-discard` in their own terminal. The user was not
+asked. Do not retry it or reach the same result another way; ask the user how to proceed.
 ```
 
 A block by nah's self-protection names no guard and gets no such clause (its reason already says how).
@@ -151,13 +153,14 @@ nah keeps its state in `~/.nah`. From your own terminal (never the agent's):
 nah log                          # recent decisions; chi's show under the runtime "unknown"
 nah log --blocked
 nah why <decision-id>            # the full explanation of one
-nah nap secrets-env              # pause one guard for ten minutes
-nah guard disable secrets-env    # turn it off (nah guard reset secrets-env restores it)
-nah tui                          # guards, trusted projects, recent decisions
+nah nap secrets/env-files-read   # pause one rule for ten minutes
+nah rule off secrets/env-files-read   # turn one rule off (`nah guards reset` restores defaults)
+nah tui                          # guards and recent decisions
 ```
 
 The `.env` block is the one most likely to get in the way: a project that reads its own `.env` legitimately
-needs `secrets-env` napped or disabled.
+needs `secrets/env-files-read` napped or turned off. Note that self-protection spellings are refused inside
+the agent — naps and rule changes happen in the operator's own terminal.
 
 ## Limits
 
@@ -175,7 +178,8 @@ needs `secrets-env` napped or disabled.
 ruby -Itest test/nah_guard_test.rb    # a fake nah (test/fake/nah); needs chi >= 0.80.0 (the test kit)
 chi bundle test .                     # the same, on chi's own Ruby and lib
 chi bundle check .                    # the manifest, the plugin's load, its requires_chi floor
-script/sha                            # after editing plugin.rb or the memory: refresh manifest.yml's checksums
+chi bundle check --fix .              # the same, refreshing manifest.yml's sha256 lines in place
+script/sha                            # alternative manual refresh of the same lines
 ```
 
 chi installs every top-level `*.md` file of a bundle as a memory, which is why this file is `README.markdown`.

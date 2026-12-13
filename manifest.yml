@@ -1,5 +1,5 @@
 name: chi-nah
-version: 0.2.0
+version: 0.2.1
 scope: system
 description: "nah's deterministic guards on chi's shell and file calls: blocks the catastrophic ones (secret exfiltration, rm -rf ~, git reset --hard, curl | sh); everything else goes to chi's own rules"
 # No trust_level: an external bundle can't vouch for itself, so chi shows it
