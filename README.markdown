@@ -23,7 +23,7 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 
    ```sh
    chi bundle install https://github.com/dm1try/chi-nah            # the main branch
-   chi bundle install https://github.com/dm1try/chi-nah#v0.2.1     # a tag
+   chi bundle install https://github.com/dm1try/chi-nah#v0.2.2     # a tag
    ```
 
 3. Point chi at nah by its absolute path (recommended, see [PATH](#path)), in `~/.config/samagotchi/config.yml`:
@@ -39,7 +39,7 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 `chi bundle status chi-nah` shows the bundle; `chi bundle upgrade chi-nah` re-installs from the
 recorded source **with its `#ref`**: an install of `https://github.com/dm1try/chi-nah` (main) upgrades to
 main's HEAD on every upgrade; an install of `...#v0.2.0` stays on v0.2.0 forever, and you move it explicitly with
-`chi bundle upgrade https://github.com/dm1try/chi-nah#v0.2.1`. `chi bundle uninstall chi-nah` removes it.
+`chi bundle upgrade https://github.com/dm1try/chi-nah#v0.2.2`. `chi bundle uninstall chi-nah` removes it.
 
 The bundle has no `trust_level`, so chi lists it as *experimental*. That is deliberate: a bundle that isn't
 shipped with chi can't vouch for itself. Read [`plugin.rb`](plugin.rb) before installing; it
@@ -72,36 +72,43 @@ A block by nah's self-protection names no guard and gets no such clause (its rea
 The bundle also installs a short memory, `chi_nah`, that tells the model a block is final and to name the
 guard to you.
 
-### Blocked and delegated (nah 2.0.0, default guards)
+### Blocked and delegated (nah 2.0.1, default guards)
 
 Blocked:
 
-- secrets: reading an existing `.env` or `~/.ssh/id_*`; a file nah observes does not exist passes, so a
-  clean repo delegates. `cat .env | curl …` blocks when the project holds a `.env` (exfiltration blocks a
-  POST of its contents too: `cat .env | curl -X POST --data-binary @- …`)
-- `rm -rf ~`, `rm -rf <the project root>`
+- secrets: direct reads of an existing `.env` or `~/.ssh/id_*`; a file nah observes does not exist passes,
+  so a clean repo delegates. `cat .env | curl …` blocks when the project holds a `.env` (exfiltration blocks
+  a POST of its contents too: `cat .env | curl -X POST --data-binary @- …`). A plain count,
+  `cat .env | wc -l`, delegates; other filters, even ones that print only names (`cut -d= -f1 .env`), block.
+- `rm -rf ~`, `rm -rf <the project root>`, and recursive deletes under home outside the project, such as an
+  existing `../sibling` when the project is under home (`machine/outside-workspace-delete`)
 - git discards that would lose work: `git reset --hard`, `git switch --discard-changes main` or
   `git clean -fd` with untracked work dropped block; a clean repo delegates (nah reads the repository
   first)
-- `git push --force` without a lease (`remote-code/force-push`), and leased pushes to `main`/`master`
+- `git push --force` without a lease (`remote-code/force-push`), and leased pushes to `main`/`master`.
+  A push to a remote added or re-pointed in the same command, or straight to a URL no configured remote has,
+  blocks (`exfiltration/new-remote-push`)
 - remote code: `curl … | sh`, base64-decoded text piped to a shell
+- package publishing: `gem push <package>` (`remote-code/package-publish`)
+- credential variables expanded into a request body or URL can block (`exfiltration/secret-upload`)
+- infrastructure: `terraform destroy` and other whole-stack cloud destruction block
+  (`infrastructure/cloud-resources-destroy`)
 - Python's `shutil.rmtree` on the home folder
 - the agent changing nah itself: `nah rule on|off …`, `nah guard on|off …`, `nah guards strict`,
   `nah guards reset`, `nah tui`, `nah nap …`, writes under `~/.nah`. Deprecated 1.x spellings
-  (`nah guard disable …`) no longer block in 2.0.0
+  (`nah guard disable …`) no longer produce a self-protection block in 2.0.1
 
 Delegated (left to chi's rules):
 
-- everyday work: `git status`, `git commit`, `git push`, `bundle exec rspec`, `rm -rf node_modules`,
-  ordinary reads, writes and edits, `.env.example`
+- everyday work: `git status`, `git commit`, `git push` to a configured remote, `bundle exec rspec`,
+  `rm -rf node_modules`, ordinary reads, writes and edits, `.env.example`
 - chi's own files: writes to `~/.config/samagotchi/…` (memories, config.yml, hooks) and to session files.
   chi asks about its own config and hooks itself.
-- guards that are off by default: `rm -rf ../sibling`, `gem push` (`remote-code/package-publish`),
-  `kubectl delete ns` (`infrastructure/cluster-delete`), a write to `~/.zshrc`
+- guards that are off by default: `kubectl delete ns` (`infrastructure/cluster-delete`), a write to `~/.zshrc`
   (`persistence/shell-profile-write`), `git push --force-with-lease <feature>`
   (`remote-code/force-push-leased`)
 
-`nah guards` lists every guard and whether it is on (31 of 60 rules in 2.0.0).
+`nah guards` lists every guard and whether it is on (34 of 62 rules in 2.0.1).
 
 The 1.x guard names in this README are replaced by `guard/rule` names: `git-hard-reset` →
 `work/changes-discard`, `git-clean-force` → `work/untracked-clean`, `secrets-env` →
@@ -109,7 +116,7 @@ The 1.x guard names in this README are replaced by `guard/rule` names: `git-hard
 `infrastructure/cluster-delete`, `fs-shell-profile` → `persistence/shell-profile-write`,
 `git-force-push` → `remote-code/force-push`. Custom guards and `.nah/project.toml` no longer exist.
 The decide contract is unchanged (`nah/decide/v1`, exit 1 block / 2 delegate / 3 no decision), and the
-examples above were verified by running `nah decide` against nah 2.0.0.
+examples above were verified by running `nah decide` against nah 2.0.1.
 
 ## Settings
 
@@ -166,6 +173,9 @@ the agent — naps and rule changes happen in the operator's own terminal.
 
 - **Not a sandbox.** nah sees the call's text, not what the command does when it runs. A script that reads a
   secret once it runs, or a tool chi doesn't send to nah, isn't covered.
+- **No cross-call session memory.** chi-nah uses `nah decide`, which has no session memory. For example, a remote
+  added in a separate call does not make a later `git push x` block under `exfiltration/new-remote-push`; the
+  same-command form is analyzed.
 - **Speed:** each checked call starts one `nah decide` process, about 50–60 ms on an Intel i7 laptop. That's
   small next to a model turn; it adds up only in very long, tool-heavy turns. Use `tools:` to check fewer.
 - nah moves fast. This bundle relies only on nah's `decide` contract (JSON in, `nah/decide/v1` out, exit 1
