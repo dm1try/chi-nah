@@ -23,7 +23,7 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 
    ```sh
    chi bundle install https://github.com/dm1try/chi-nah            # the main branch
-   chi bundle install https://github.com/dm1try/chi-nah#v0.2.2     # a tag
+   chi bundle install https://github.com/dm1try/chi-nah#v0.2.3     # a tag
    ```
 
 3. Point chi at nah by its absolute path (recommended, see [PATH](#path)), in `~/.config/samagotchi/config.yml`:
@@ -39,7 +39,7 @@ It is opt-in protection for the riskier setups: small or unfamiliar models, unat
 `chi bundle status chi-nah` shows the bundle; `chi bundle upgrade chi-nah` re-installs from the
 recorded source **with its `#ref`**: an install of `https://github.com/dm1try/chi-nah` (main) upgrades to
 main's HEAD on every upgrade; an install of `...#v0.2.0` stays on v0.2.0 forever, and you move it explicitly with
-`chi bundle upgrade https://github.com/dm1try/chi-nah#v0.2.2`. `chi bundle uninstall chi-nah` removes it.
+`chi bundle upgrade https://github.com/dm1try/chi-nah#v0.2.3`. `chi bundle uninstall chi-nah` removes it.
 
 The bundle has no `trust_level`, so chi lists it as *experimental*. That is deliberate: a bundle that isn't
 shipped with chi can't vouch for itself. Read [`plugin.rb`](plugin.rb) before installing; it
